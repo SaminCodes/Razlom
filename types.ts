@@ -12,6 +12,7 @@ export interface Character {
   age: number | string;
   imageUrl: string;
   additionalInfo: string;
+  tags?: string[];
   connections?: Connection[];
   // Настройки основного фото
   imageScale?: number;
@@ -42,6 +43,7 @@ export interface RPData {
   characters: Character[];
   worlds: WorldItem[];
   notes: Note[];
+  availableTags: string[];
 }
 
 export type Tab = 'characters' | 'connections' | 'worlds' | 'notes' | 'admin';

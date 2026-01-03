@@ -7,6 +7,7 @@ interface CharacterDetailsProps {
   character: Character;
   isAdmin: boolean;
   allCharacters: Character[];
+  availableTags: string[];
   onBack: () => void;
   onSave: (char: Character) => void;
   onSelectCharacter: (id: string) => void;
@@ -16,6 +17,7 @@ const CharacterDetails: React.FC<CharacterDetailsProps> = ({
   character, 
   isAdmin, 
   allCharacters,
+  availableTags,
   onBack, 
   onSave,
   onSelectCharacter
@@ -46,6 +48,14 @@ const CharacterDetails: React.FC<CharacterDetailsProps> = ({
       miniImageX: updates.x ?? character.miniImageX,
       miniImageY: updates.y ?? character.miniImageY,
     });
+  };
+
+  const toggleTag = (tag: string) => {
+    const currentTags = character.tags || [];
+    const newTags = currentTags.includes(tag)
+      ? currentTags.filter(t => t !== tag)
+      : [...currentTags, tag];
+    updateField('tags', newTags);
   };
 
   const addConnection = (targetChar: Character) => {
@@ -82,11 +92,11 @@ const CharacterDetails: React.FC<CharacterDetailsProps> = ({
   };
 
   return (
-    <div className="animate-in fade-in duration-500 space-y-8 pb-20">
+    <div className="animate-in fade-in duration-500 space-y-6 md:space-y-8 pb-20">
       <div className="flex justify-between items-center mb-4">
         <button 
           onClick={onBack}
-          className="flex items-center text-stone-500 hover:text-emerald-500 transition-colors group"
+          className="flex items-center text-stone-500 hover:text-emerald-500 transition-colors group text-sm md:text-base"
         >
           <svg className="w-5 h-5 mr-2 transition-transform group-hover:-translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -95,15 +105,15 @@ const CharacterDetails: React.FC<CharacterDetailsProps> = ({
         </button>
 
         {isAdmin && (
-          <div className="flex items-center gap-2 text-[10px] uppercase tracking-widest font-bold text-emerald-500/50 bg-emerald-500/5 px-3 py-1 rounded-full border border-emerald-500/10">
+          <div className="flex items-center gap-2 text-[8px] md:text-[10px] uppercase tracking-widest font-bold text-emerald-500/50 bg-emerald-500/5 px-3 py-1 rounded-full border border-emerald-500/10">
             <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse"></span>
             Режим правки
           </div>
         )}
       </div>
 
-      <div className="flex flex-col lg:flex-row gap-12">
-        <div className="lg:w-1/3 space-y-8">
+      <div className="flex flex-col lg:flex-row gap-8 lg:gap-12">
+        <div className="w-full lg:w-1/3 space-y-8">
           {/* Main Profile Image */}
           <div className="space-y-4">
             <h4 className="text-[10px] uppercase tracking-widest font-bold text-stone-600 px-1">Основное фото</h4>
@@ -131,6 +141,7 @@ const CharacterDetails: React.FC<CharacterDetailsProps> = ({
                   style={{
                     objectFit: 'cover',
                     objectPosition: `${character.imageX ?? 50}% ${character.imageY ?? 50}%`,
+                    transformOrigin: `${character.imageX ?? 50}% ${character.imageY ?? 50}%`,
                     transform: `scale(${character.imageScale ?? 1})`
                   }}
                   className="w-full h-full"
@@ -139,54 +150,78 @@ const CharacterDetails: React.FC<CharacterDetailsProps> = ({
             )}
           </div>
 
-          {/* Mini Avatar Settings (Independent) */}
-          <div className="space-y-4 p-6 bg-stone-900/10 border border-stone-900 rounded-2xl">
-            <h4 className="text-[10px] uppercase tracking-widest font-bold text-emerald-500/60 px-1 text-center">Мини-профиль (кружок)</h4>
-            {isAdmin ? (
+          {/* Admin-only Mini-profile Adjuster */}
+          {isAdmin && (
+            <div className="space-y-4 pt-4 border-t border-stone-900/50">
+              <h4 className="text-[10px] uppercase tracking-widest font-bold text-emerald-500/60 px-1">Мини-профиль (кружок)</h4>
               <ImageAdjuster 
                 imageUrl={character.imageUrl}
                 scale={character.miniImageScale ?? 1}
                 x={character.miniImageX ?? 50}
                 y={character.miniImageY ?? 50}
-                isCircular
+                isCircular={true}
                 onUpdate={handleMiniImageUpdate}
               />
-            ) : (
-              <div className="w-32 h-32 rounded-full overflow-hidden border-2 border-stone-800 mx-auto bg-black">
-                <img 
-                  src={character.imageUrl} 
-                  alt="" 
-                  style={{
-                    objectFit: 'cover',
-                    objectPosition: `${character.miniImageX ?? 50}% ${character.miniImageY ?? 50}%`,
-                    transform: `scale(${character.miniImageScale ?? 1})`
-                  }}
-                  className="w-full h-full"
-                />
-              </div>
-            )}
-          </div>
-          
-          <div className="bg-stone-900/20 border border-stone-900/50 p-6 rounded-xl text-center">
-             <div className="text-[10px] uppercase tracking-widest font-bold text-stone-600 mb-1">Возраст воплощения</div>
-             <p className="text-stone-300 font-serif italic">{character.age}</p>
+            </div>
+          )}
+
+          {/* Tags Section */}
+          <div className="space-y-5 p-5 md:p-7 bg-[#0f0f0f]/40 border border-stone-900 rounded-[2rem] md:rounded-[2.5rem] shadow-inner">
+            <h4 className="text-[10px] uppercase tracking-[0.3em] font-black text-emerald-500/60 px-1 text-center">Теги</h4>
+            
+            <div className="flex flex-wrap gap-2 justify-center min-h-[40px]">
+              {isAdmin ? (
+                // Admin Selection Mode
+                availableTags.length === 0 ? (
+                  <p className="text-[9px] text-stone-700 italic text-center w-full py-4 uppercase tracking-widest">Теги не созданы</p>
+                ) : (
+                  availableTags.sort().map(tag => {
+                    const isSelected = character.tags?.includes(tag);
+                    return (
+                      <button
+                        key={tag}
+                        onClick={() => toggleTag(tag)}
+                        className={`px-3 py-1.5 rounded-xl text-[9px] uppercase tracking-wider font-black transition-all border ${
+                          isSelected 
+                            ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-400 shadow-[0_0_15px_rgba(16,185,129,0.1)]' 
+                            : 'bg-stone-950 border-stone-800/50 text-stone-700 hover:text-stone-400 hover:border-stone-700'
+                        }`}
+                      >
+                        {tag}
+                      </button>
+                    );
+                  })
+                )
+              ) : (
+                // Regular Display Mode
+                (character.tags && character.tags.length > 0) ? (
+                  character.tags.map(tag => (
+                    <span key={tag} className="px-3 py-1.5 md:px-4 md:py-2 bg-emerald-500/5 border border-emerald-500/10 text-emerald-500/70 text-[9px] md:text-[10px] uppercase tracking-widest font-black rounded-xl">
+                      {tag}
+                    </span>
+                  ))
+                ) : (
+                  <p className="text-[10px] text-stone-800 italic text-center w-full py-2">Метки отсутствуют</p>
+                )
+              )}
+            </div>
           </div>
         </div>
 
-        <div className="lg:w-2/3 space-y-8">
+        <div className="w-full lg:w-2/3 space-y-6 md:space-y-8">
           <div>
             {isAdmin ? (
               <div className="space-y-4 mb-4">
-                <div className="flex gap-4">
+                <div className="flex flex-col md:flex-row gap-4">
                   <div className="flex-grow">
                     <label className="text-[10px] uppercase tracking-widest font-bold text-stone-600 block mb-1">Имя</label>
                     <input 
-                      className="w-full bg-transparent border-b border-stone-800 text-4xl font-serif font-bold text-stone-100 outline-none focus:border-emerald-800 transition-colors py-1"
+                      className="w-full bg-transparent border-b border-stone-800 text-3xl md:text-4xl font-serif font-bold text-stone-100 outline-none focus:border-emerald-800 transition-colors py-1"
                       value={character.name}
                       onChange={e => updateField('name', e.target.value)}
                     />
                   </div>
-                  <div className="w-32">
+                  <div className="w-full md:w-32">
                     <label className="text-[10px] uppercase tracking-widest font-bold text-stone-600 block mb-1">Возраст</label>
                     <input 
                       className="w-full bg-transparent border-b border-stone-800 text-xl font-light text-stone-500 outline-none focus:border-emerald-800 transition-colors py-2"
@@ -197,26 +232,26 @@ const CharacterDetails: React.FC<CharacterDetailsProps> = ({
                 </div>
               </div>
             ) : (
-              <div className="space-y-2 mb-6">
-                <div className="flex items-baseline gap-4">
-                  <h1 className="text-5xl font-serif font-bold text-stone-100">{character.name}</h1>
-                  <span className="text-emerald-600/60 text-xl font-light">{character.age}</span>
+              <div className="space-y-4 mb-6">
+                <div className="flex flex-col md:flex-row md:items-baseline gap-2 md:gap-4">
+                  <h1 className="text-3xl md:text-5xl font-serif font-bold text-stone-100 leading-tight">{character.name}</h1>
+                  <span className="text-emerald-600/60 text-lg md:text-xl font-light">{character.age}</span>
                 </div>
               </div>
             )}
-            <div className="h-px bg-stone-900 w-full mb-8"></div>
+            <div className="h-px bg-stone-900 w-full mb-6 md:mb-8"></div>
             
             <section className="space-y-4">
-              <h4 className="text-emerald-500 text-sm font-semibold uppercase tracking-wider">История</h4>
+              <h4 className="text-emerald-500 text-sm font-semibold uppercase tracking-wider">Сведения</h4>
               {isAdmin ? (
                 <textarea 
-                  className="w-full bg-stone-900/20 border border-stone-800 rounded-xl p-4 text-stone-200 text-lg leading-relaxed font-light outline-none focus:border-emerald-900 transition-colors resize-none"
+                  className="w-full bg-stone-900/20 border border-stone-800 rounded-xl p-4 text-stone-200 text-base md:text-lg leading-relaxed font-light outline-none focus:border-emerald-900 transition-colors resize-none"
                   rows={12}
                   value={character.additionalInfo}
                   onChange={e => updateField('additionalInfo', e.target.value)}
                 />
               ) : (
-                <p className="text-stone-300 text-lg leading-relaxed font-light whitespace-pre-wrap">
+                <p className="text-stone-300 text-base md:text-lg leading-relaxed font-light whitespace-pre-wrap">
                   {character.additionalInfo}
                 </p>
               )}
@@ -226,7 +261,7 @@ const CharacterDetails: React.FC<CharacterDetailsProps> = ({
           <div className="space-y-4 pt-4">
             <button 
               onClick={() => setConnectionsOpen(!connectionsOpen)}
-              className="w-full flex items-center justify-between bg-[#0f0f0f]/30 border border-stone-900 p-5 rounded-xl transition-all group hover:border-emerald-900/30 shadow-md"
+              className="w-full flex items-center justify-between bg-[#0f0f0f]/30 border border-stone-900 p-4 md:p-5 rounded-xl transition-all group hover:border-emerald-900/30 shadow-md"
             >
               <div className="flex items-center gap-3">
                 <span className="text-emerald-500 font-bold tracking-widest text-xs uppercase">Связи</span>
@@ -269,6 +304,7 @@ const CharacterDetails: React.FC<CharacterDetailsProps> = ({
                                   style={{
                                     objectFit: 'cover',
                                     objectPosition: `${c.miniImageX ?? 50}% ${c.miniImageY ?? 50}%`,
+                                    transformOrigin: `${c.miniImageX ?? 50}% ${c.miniImageY ?? 50}%`,
                                     transform: `scale(${c.miniImageScale ?? 1})`
                                   }}
                                   className="w-full h-full" 
@@ -290,12 +326,13 @@ const CharacterDetails: React.FC<CharacterDetailsProps> = ({
                     
                     return (
                       <div key={conn.id} className="p-4 flex items-center gap-4 group hover:bg-stone-900/20 transition-colors">
-                        <div className="w-12 h-12 rounded-full overflow-hidden border border-stone-800 shrink-0 shadow-inner bg-black">
+                        <div className="w-10 h-10 md:w-12 md:h-12 rounded-full overflow-hidden border border-stone-800 shrink-0 shadow-inner bg-black">
                           <img 
                             src={connChar?.imageUrl || 'https://via.placeholder.com/48'} 
                             style={{
                               objectFit: 'cover',
                               objectPosition: `${connChar?.miniImageX ?? 50}% ${connChar?.miniImageY ?? 50}%`,
+                              transformOrigin: `${connChar?.miniImageX ?? 50}% ${connChar?.miniImageY ?? 50}%`,
                               transform: `scale(${connChar?.miniImageScale ?? 1})`
                             }}
                             className="w-full h-full" 
@@ -312,15 +349,15 @@ const CharacterDetails: React.FC<CharacterDetailsProps> = ({
                               onChange={(e) => updateConnectionRole(conn.id, e.target.value)}
                             />
                           ) : (
-                            <p className="text-stone-600 text-xs mt-1 font-medium">{conn.role}</p>
+                            <p className="text-stone-600 text-xs mt-1 font-medium truncate">{conn.role}</p>
                           )}
                         </div>
 
-                        <div className="flex items-center gap-4 shrink-0">
+                        <div className="flex items-center gap-3 md:gap-4 shrink-0">
                           <div className="relative">
                             <button 
                               onClick={() => isAdmin && document.getElementById(`picker-${conn.id}`)?.click()}
-                              className={`w-5 h-5 rounded-[4px] shadow-sm transition-transform ${isAdmin ? 'hover:scale-110 cursor-pointer active:scale-95' : 'cursor-default'}`}
+                              className={`w-4 h-4 md:w-5 md:h-5 rounded-[4px] shadow-sm transition-transform ${isAdmin ? 'hover:scale-110 cursor-pointer active:scale-95' : 'cursor-default'}`}
                               style={{ backgroundColor: currentColor }}
                             />
                             {isAdmin && (
@@ -336,7 +373,7 @@ const CharacterDetails: React.FC<CharacterDetailsProps> = ({
 
                           <button 
                             onClick={() => onSelectCharacter(conn.id)}
-                            className="text-stone-700 hover:text-emerald-500 transition-colors text-[10px] uppercase font-bold tracking-[0.1em]"
+                            className="text-stone-700 hover:text-emerald-500 transition-colors text-[9px] md:text-[10px] uppercase font-bold tracking-[0.1em]"
                           >
                             ПРОФИЛЬ
                           </button>

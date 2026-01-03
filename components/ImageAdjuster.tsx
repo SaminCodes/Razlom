@@ -75,6 +75,7 @@ const ImageAdjuster: React.FC<ImageAdjusterProps> = ({
             height: '100%',
             objectFit: 'cover',
             objectPosition: `${x}% ${y}%`,
+            transformOrigin: `${x}% ${y}%`,
             transform: `scale(${scale})`,
           }}
           className="pointer-events-none transition-opacity duration-300 opacity-90 group-hover:opacity-100"
